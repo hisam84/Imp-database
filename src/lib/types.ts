@@ -195,6 +195,7 @@ export interface CallUpdate {
   subject: string;
   details: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export type CommunicationChannel = "EMAIL" | "SMS";
