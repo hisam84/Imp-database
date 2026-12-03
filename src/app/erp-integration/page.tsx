@@ -37,6 +37,7 @@ interface SyncLogItem {
 }
 
 const API_ENDPOINTS = [
+  { resource: "All Database (Single Link)", path: "/api/v1/all", methods: "GET" },
   { resource: "Health Check", path: "/api/v1/health", methods: "GET" },
   { resource: "Institutions", path: "/api/v1/institutions", methods: "GET, POST, PATCH, DELETE" },
   { resource: "Custom Fields", path: "/api/v1/custom-fields", methods: "GET, POST, PATCH, DELETE" },

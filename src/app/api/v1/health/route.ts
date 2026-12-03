@@ -12,6 +12,7 @@ export async function GET(req: NextRequest) {
       timestamp: new Date().toISOString(),
       endpoints: [
         "/api/v1/health",
+        "/api/v1/all",
         "/api/v1/institutions",
         "/api/v1/custom-fields",
         "/api/v1/companies",

@@ -28,6 +28,9 @@ function extractApiKey(req: NextRequest): string | null {
     if (token) return token;
   }
 
+  const queryKey = req.nextUrl.searchParams.get("api_key")?.trim();
+  if (queryKey) return queryKey;
+
   return null;
 }
 
