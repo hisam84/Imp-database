@@ -103,5 +103,5 @@ export async function GET(req: NextRequest) {
         tasks,
       },
     });
-  });
+  }, { rateLimitMax: 15, rateLimitBucket: "export-all" });
 }

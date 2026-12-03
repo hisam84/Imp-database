@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { verifySessionToken } from '@/lib/sessionToken';
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
   
   // Define paths that don't require session cookie authentication
@@ -32,10 +33,11 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Check if the auth cookie exists
-  const hasAuthCookie = request.cookies.has('site-auth');
+  // Verify signed session cookie
+  const rawToken = request.cookies.get('site-auth')?.value;
+  const session = await verifySessionToken(rawToken);
 
-  if (!hasAuthCookie) {
+  if (!session) {
     // For API requests, never redirect to HTML login page as that breaks JSON clients
     if (path.startsWith('/api/')) {
       return NextResponse.json(
@@ -46,6 +48,20 @@ export function middleware(request: NextRequest) {
 
     // Redirect to login if not authenticated
     return NextResponse.redirect(new URL('/database/login', request.url));
+  }
+
+  // Enforce SUPER_ADMIN role for ERP management endpoints and UI
+  if (
+    (path.startsWith('/api/erp') || path.startsWith('/erp-integration')) &&
+    session.role !== 'SUPER_ADMIN'
+  ) {
+    if (path.startsWith('/api/')) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden. Super Admin privileges required.' },
+        { status: 403 }
+      );
+    }
+    return NextResponse.redirect(new URL('/database/', request.url));
   }
 
   return NextResponse.next();

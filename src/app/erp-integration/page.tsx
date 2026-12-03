@@ -19,7 +19,7 @@ interface WebhookItem {
   id: string;
   name: string;
   url: string;
-  secret: string;
+  secretPreview: string;
   events: string[];
   isActive: boolean;
   createdAt: string;
@@ -65,6 +65,7 @@ export default function ErpIntegrationPage() {
   const [whName, setWhName] = useState("");
   const [whUrl, setWhUrl] = useState("");
   const [whEvents, setWhEvents] = useState("*");
+  const [createdWhSecret, setCreatedWhSecret] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const apiBase =
@@ -159,6 +160,9 @@ export default function ErpIntegrationPage() {
     });
     const data = await res.json();
     if (res.ok) {
+      if (data.data?.secret) {
+        setCreatedWhSecret(data.data.secret);
+      }
       setWhName("");
       setWhUrl("");
       setWhEvents("*");
@@ -399,6 +403,25 @@ export default function ErpIntegrationPage() {
               </div>
             </form>
 
+            {createdWhSecret && (
+              <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700 space-y-2">
+                <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                  Webhook Secret তৈরি হয়েছে (নিরাপত্তার জন্য শুধুমাত্র একবারই দেখানো হচ্ছে):
+                </p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 p-2 rounded bg-white dark:bg-slate-950 border text-xs font-mono break-all">
+                    {createdWhSecret}
+                  </code>
+                  <button
+                    onClick={() => navigator.clipboard.writeText(createdWhSecret)}
+                    className="px-3 py-2 rounded bg-amber-600 text-white text-xs font-medium"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
               <table className="w-full text-sm text-left">
                 <thead className="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500">
@@ -422,7 +445,7 @@ export default function ErpIntegrationPage() {
                       <tr key={wh.id}>
                         <td className="px-4 py-3 font-medium">{wh.name}</td>
                         <td className="px-4 py-3 text-xs font-mono break-all">{wh.url}</td>
-                        <td className="px-4 py-3 text-xs font-mono">{wh.secret}</td>
+                        <td className="px-4 py-3 text-xs font-mono">{wh.secretPreview}</td>
                         <td className="px-4 py-3 text-xs">
                           {Array.isArray(wh.events) ? wh.events.join(", ") : "*"}
                         </td>

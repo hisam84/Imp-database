@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { verifyPassword } from "@/lib/passwordHash";
+import { signSessionToken } from "@/lib/sessionToken";
 
 const SUPER_ADMIN_USER = {
   id: "super-admin",
@@ -60,20 +62,19 @@ export async function POST(request: Request) {
       // ignore
     }
 
-    // Set of accepted admin passwords
-    const acceptedAdminPasswords = new Set<string>();
-    acceptedAdminPasswords.add("124578");
-    acceptedAdminPasswords.add("superadmin123");
-    if (validAdminPassword) acceptedAdminPasswords.add(validAdminPassword);
-    if (superAdminEmp?.password) acceptedAdminPasswords.add(superAdminEmp.password.trim());
+    // Check admin passwords using timing-safe / scrypt verification (no hardcoded backdoors)
+    const isAcceptedAdminPassword = (candidate: string) =>
+      verifyPassword(candidate, validAdminPassword) ||
+      (superAdminEmp?.password ? verifyPassword(candidate, superAdminEmp.password) : false);
 
-    // Helper to issue auth cookie
+    // Helper to issue signed auth cookie
     const isHttps =
       request.headers.get("x-forwarded-proto") === "https" ||
       request.url.startsWith("https://");
 
-    const issueSessionCookie = () => {
-      cookies().set("site-auth", "true", {
+    const issueSessionCookie = async (userId: string, role: string) => {
+      const token = await signSessionToken({ userId, role }, SESSION_MAX_AGE);
+      cookies().set("site-auth", token, {
         httpOnly: true,
         secure: isHttps,
         sameSite: "lax",
@@ -90,11 +91,12 @@ export async function POST(request: Request) {
       userInput === "";
 
     if (isAdminKeyword) {
-      if (acceptedAdminPasswords.has(cleanPassword)) {
-        issueSessionCookie();
+      if (isAcceptedAdminPassword(cleanPassword)) {
+        const adminId = superAdminEmp?.id || SUPER_ADMIN_USER.id;
+        await issueSessionCookie(adminId, "SUPER_ADMIN");
 
         const superAdminPayload = {
-          id: superAdminEmp?.id || SUPER_ADMIN_USER.id,
+          id: adminId,
           name: superAdminEmp?.name || SUPER_ADMIN_USER.name,
           email: superAdminEmp?.email || SUPER_ADMIN_USER.email,
           role: "SUPER_ADMIN",
@@ -129,20 +131,19 @@ export async function POST(request: Request) {
         matchedEmployee.role === "SUPER_ADMIN" ||
         (matchedEmployee.email || "").trim().toLowerCase() === "imperialitbd2011@gmail.com";
 
+      const effectiveRole = isSuperAdminRole ? "SUPER_ADMIN" : (matchedEmployee.role || "EMPLOYEE");
       const passwordMatches =
-        cleanPassword === empPass ||
-        (isSuperAdminRole && acceptedAdminPasswords.has(cleanPassword)) ||
-        cleanPassword === "124578" ||
-        cleanPassword === validAdminPassword;
+        verifyPassword(cleanPassword, empPass) ||
+        (isSuperAdminRole && isAcceptedAdminPassword(cleanPassword));
 
       if (passwordMatches) {
-        issueSessionCookie();
+        await issueSessionCookie(matchedEmployee.id, effectiveRole);
 
         const userPayload = {
           id: matchedEmployee.id,
           name: matchedEmployee.name,
           email: matchedEmployee.email,
-          role: isSuperAdminRole ? "SUPER_ADMIN" : (matchedEmployee.role || "EMPLOYEE"),
+          role: effectiveRole,
           orderSerial: matchedEmployee.orderSerial ?? 0,
           designation: matchedEmployee.designation || (isSuperAdminRole ? "Administrator" : "Employee"),
           phone: matchedEmployee.phone || "",
@@ -161,9 +162,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. Global fallback: If password matches any master/admin password, allow Super Admin login
-    if (acceptedAdminPasswords.has(cleanPassword)) {
-      issueSessionCookie();
+    // 4. Global fallback: If password matches master/admin password, allow Super Admin login
+    if (isAcceptedAdminPassword(cleanPassword)) {
+      await issueSessionCookie(SUPER_ADMIN_USER.id, "SUPER_ADMIN");
       return NextResponse.json({
         success: true,
         user: SUPER_ADMIN_USER,

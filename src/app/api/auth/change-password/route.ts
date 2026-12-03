@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { PrismaClient } from '@prisma/client';
+import { hashPassword } from '@/lib/passwordHash';
 
 const prisma = new PrismaClient();
 
@@ -47,17 +48,19 @@ export async function POST(request: Request) {
         })
       : null;
 
+    const hashedPassword = hashPassword(newPassword);
+
     if (employee) {
       await prisma.employee.update({
         where: { id: employee.id },
-        data: { password: newPassword },
+        data: { password: hashedPassword },
       });
     } else {
       // Admin password update
       await prisma.siteSettings.update({
         where: { id: 'global' },
         data: {
-          password: newPassword,
+          password: hashedPassword,
           otpCode: null,
           otpExpiresAt: null,
         },

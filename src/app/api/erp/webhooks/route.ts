@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { maskWebhookSecret, validateWebhookUrl } from "@/lib/erpWebhook";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,11 @@ export async function GET() {
     const webhooks = await prisma.erpWebhook.findMany({
       orderBy: { createdAt: "desc" },
     });
-    return NextResponse.json({ success: true, data: webhooks });
+    const safeList = webhooks.map(({ secret, ...rest }) => ({
+      ...rest,
+      secretPreview: maskWebhookSecret(secret),
+    }));
+    return NextResponse.json({ success: true, data: safeList });
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err?.message || "Failed to load webhooks" },
@@ -31,6 +36,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    try {
+      validateWebhookUrl(url);
+    } catch (validationErr: any) {
+      return NextResponse.json(
+        { success: false, error: validationErr?.message || "Invalid webhook URL" },
+        { status: 400 }
+      );
+    }
+
     const secret =
       String(body?.secret || "").trim() ||
       `whsec_${crypto.randomBytes(20).toString("hex")}`;
@@ -48,7 +62,16 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    return NextResponse.json({ success: true, data: created }, { status: 201 });
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          ...created,
+          secretPreview: maskWebhookSecret(created.secret),
+        },
+      },
+      { status: 201 }
+    );
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err?.message || "Failed to create webhook" },

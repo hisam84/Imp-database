@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { hashPassword } from "@/lib/passwordHash";
 
 // PUT /api/employees/[id] - Update employee details or orderSerial
 export async function PUT(
@@ -58,7 +59,7 @@ export async function PUT(
     const updateData: any = {};
     if (name !== undefined) updateData.name = name.trim();
     if (email !== undefined) updateData.email = email.trim().toLowerCase();
-    if (password !== undefined && password.trim() !== "") updateData.password = password.trim();
+    if (password !== undefined && password.trim() !== "") updateData.password = hashPassword(password.trim());
     if (role !== undefined) updateData.role = role;
     if (orderSerial !== undefined) updateData.orderSerial = Number(orderSerial);
     if (designation !== undefined) updateData.designation = designation ? designation.trim() : null;

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { hashPassword } from "@/lib/passwordHash";
 
 // GET /api/employees - List all active employees sorted by orderSerial
 export async function GET(request: Request) {
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
       data: {
         name: name.trim(),
         email: email.trim().toLowerCase(),
-        password: password ? password.trim() : "124578",
+        password: password && password.trim() ? hashPassword(password.trim()) : null,
         role: role || "EMPLOYEE",
         orderSerial: serial,
         designation: designation ? designation.trim() : null,
@@ -100,7 +101,8 @@ export async function POST(request: Request) {
       }
     });
 
-    return NextResponse.json(employee, { status: 201 });
+    const { password: _pw, ...safeEmployee } = employee;
+    return NextResponse.json(safeEmployee, { status: 201 });
   } catch (error: any) {
     console.error("POST /api/employees error:", error);
     return NextResponse.json(
