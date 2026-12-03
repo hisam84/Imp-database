@@ -10,7 +10,8 @@ export function middleware(request: NextRequest) {
     path === '/login' ||
     path.startsWith('/api/auth') ||
     path.startsWith('/api/cron') ||
-    path.startsWith('/api/sms/callback');
+    path.startsWith('/api/sms/callback') ||
+    path.startsWith('/api/v1/');
   
   // We don't want to block static files, PWA manifests, images, or Next.js internals
   const isStaticPath =

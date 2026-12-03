@@ -267,3 +267,47 @@ model CompanySubscription {
   @@index([deletedAt])
 }
 
+model ErpApiKey {
+  id         String    @id @default(cuid())
+  name       String
+  keyPrefix  String
+  keyHash    String    @unique
+  scopes     Json      @default("[\"*\"]")
+  isActive   Boolean   @default(true)
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([isActive])
+}
+
+model ErpWebhook {
+  id        String   @id @default(cuid())
+  name      String
+  url       String   @db.Text
+  secret    String
+  events    Json     @default("[\"*\"]")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+model ErpSyncLog {
+  id         String   @id @default(cuid())
+  apiKeyId   String?
+  webhookId  String?
+  direction  String   // "INBOUND" | "OUTBOUND_WEBHOOK"
+  event      String?
+  endpoint   String   @db.Text
+  method     String
+  statusCode Int
+  summary    String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([direction])
+}
+
