@@ -12,7 +12,7 @@ import { TaskFormModal } from "@/components/tasks/TaskFormModal";
 import {
   SubscriptionExpirySettings,
   getExpiryThresholdForCycle,
-} from "@/lib/subscriptionSettings";
+} from "@/lib/subscriptionSettingsShared";
 
 const initialFilters: CompanyFilters = {
   search: "",

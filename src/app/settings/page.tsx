@@ -6,7 +6,7 @@ import { SidebarLayout } from "@/components/SidebarLayout";
 import {
   SubscriptionExpirySettings,
   DEFAULT_SUBSCRIPTION_EXPIRY_SETTINGS,
-} from "@/lib/subscriptionSettings";
+} from "@/lib/subscriptionSettingsShared";
 
 export default function SettingsPage() {
   const [loading, setLoading] = useState(true);

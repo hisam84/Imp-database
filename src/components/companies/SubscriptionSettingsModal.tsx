@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import {
   SubscriptionExpirySettings,
   DEFAULT_SUBSCRIPTION_EXPIRY_SETTINGS,
-} from "@/lib/subscriptionSettings";
+} from "@/lib/subscriptionSettingsShared";
 
 interface SubscriptionSettingsModalProps {
   onClose: () => void;
